@@ -1,0 +1,39 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Python / ML
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Large datasets, model artifacts, and personal/local photos (keep in Google Drive, never commit)
+data/
+datasets/
+*.tflite
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.parquet
+*.zip
+*.tar
+*.tar.gz
+ml/data/
+ml/checkpoints/
+ml/local_test_set/
+
+# Secrets & local config
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist

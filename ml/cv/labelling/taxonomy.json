@@ -1,0 +1,97 @@
+{
+  "version": "1.0",
+  "target_size": {
+    "min_photos": 200,
+    "max_photos": 300
+  },
+  "fields": {
+    "scene": {
+      "multi_label": false,
+      "values": [
+        "home_living_room",
+        "kitchen_dining",
+        "hawker_kopitiam",
+        "wet_market",
+        "void_deck_hdb",
+        "kampong",
+        "street_shophouse",
+        "beach_park_nature",
+        "temple_place_of_worship",
+        "school_classroom",
+        "workplace_office",
+        "event_hall_restaurant",
+        "other"
+      ]
+    },
+    "objects": {
+      "multi_label": true,
+      "separator": "|",
+      "values": [
+        "family_group",
+        "children",
+        "elderly",
+        "food_dishes",
+        "coffee_tea",
+        "wedding_attire",
+        "traditional_attire",
+        "festival_decor",
+        "bicycle_trishaw",
+        "vintage_vehicle",
+        "musical_instrument",
+        "pet_animal",
+        "plants_flowers",
+        "books_letters",
+        "sea_waterfront",
+        "none"
+      ]
+    },
+    "era": {
+      "multi_label": false,
+      "values": [
+        "1950s",
+        "1960s",
+        "1970s",
+        "1980s",
+        "1990s",
+        "2000s",
+        "2010s_plus",
+        "unknown"
+      ]
+    },
+    "life_stage": {
+      "multi_label": true,
+      "separator": "|",
+      "values": [
+        "childhood",
+        "school_days",
+        "young_adulthood",
+        "work_career",
+        "wedding_family",
+        "festivals_traditions",
+        "travel_leisure",
+        "daily_life"
+      ]
+    },
+    "sensitive_flags": {
+      "multi_label": true,
+      "separator": "|",
+      "description": "Used for caretaker blocklist and safety filtering (Proposal Section 10).",
+      "values": [
+        "none",
+        "war_occupation",
+        "funeral_grief",
+        "hospital_illness",
+        "distressing_other"
+      ]
+    },
+    "source": {
+      "multi_label": false,
+      "values": [
+        "personal_family",
+        "nlb_reminiscence",
+        "nas_picturesg",
+        "public_sg_other"
+      ]
+    }
+  }
+}

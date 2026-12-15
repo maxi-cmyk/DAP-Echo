@@ -8,7 +8,7 @@
 
 ## 1. Current State (Verified)
 
-- **Encoder shortlist locked** ([docs/cv-model-shortlist.md](../../docs/cv-model-shortlist.md)):
+- **Encoder shortlist locked** ([docs/decisions/002-cv-encoder-shortlist.md](../../docs/decisions/002-cv-encoder-shortlist.md)):
   - Primary: **MobileCLIP-S1** (21.5M params, ~20.5 MB INT8, 512-dim, zero-shot capable).
   - Baselines: **CLIP-ViT-B/32** (proposal reference) and **SigLIP-B/16** (upper-bound check).
 - **Datasets in Google Drive** (`MyDrive/DAP-Echo/data/`):

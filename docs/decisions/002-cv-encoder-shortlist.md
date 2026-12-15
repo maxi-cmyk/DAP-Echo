@@ -1,8 +1,8 @@
 # Echo CV — Winter Week 1 Preliminary Model Shortlist
 
 **Owner:** Max  
-**Notebook:** [ml/cv/01_encoder_benchmark.ipynb](../ml/cv/01_encoder_benchmark.ipynb)  
-**Raw results:** [ml/cv/week1_encoder_benchmark_results.csv](../ml/cv/week1_encoder_benchmark_results.csv)
+**Notebook:** [ml/cv/01_encoder_benchmark.ipynb](../../ml/cv/01_encoder_benchmark.ipynb)  
+**Raw results:** [ml/cv/week1_encoder_benchmark_results.csv](../../ml/cv/week1_encoder_benchmark_results.csv)
 
 ---
 

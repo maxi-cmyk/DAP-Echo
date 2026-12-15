@@ -34,6 +34,8 @@ Fix these when writing Week 2 notebooks — do not work around them blindly:
 4. **Ignore Week 1 `onnx_export_ok = False` and `MobileCLIP-S0` skip**
    - `MobileCLIP-S0` isn't in this `open_clip` build; `MobileCLIP-S1` is already small enough.
    - ONNX/TFLite export failed only because `onnxscript` wasn't installed — export belongs in **Sem 2 Week 6**, not Week 2.
+5. **Preprocessing rules from [Team30_EDA.ipynb](../Team30_EDA.ipynb)**
+   - Always `.convert("RGB")` (handles 1-channel B&W 1930s–1960s archival photos) and skip corrupted or `< 224×224` px images in `03` and `04`.
 
 ---
 

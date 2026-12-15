@@ -6,11 +6,15 @@
 
 ```text
 DAP-Echo/
-├── app/                   # Flutter mobile app (Android-first, iOS optional)
+├── app/                        # Flutter mobile app (Android-first, iOS optional)
 ├── ml/
-│   ├── cv/                # Computer vision: encoder benchmarks, data pipelines, tagger heads, TFLite/ONNX export
-│   └── recommender/       # Contextual bandits (Thompson sampling, LinUCB), simulator, KuaiRec replay
-└── docs/                  # Architecture notes, decisions, and playtest/distribution options
+│   ├── Team30_EDA.ipynb        # Initial pre-programme EDA (CV + Recommender)
+│   ├── cv/                     # Encoder benchmarks, data pipelines, labelling kit, tagger heads
+│   └── recommender/            # Contextual bandits (Thompson sampling, LinUCB), simulator, KuaiRec replay
+└── docs/
+    ├── progress-tracker/       # Weekly progress logs (1 file/week, split by track)
+    ├── decisions/              # Numbered architectural decisions (ADRs)
+    └── references/             # Split sections of the approved DAP project proposal
 ```
 
 ## Team Tracks

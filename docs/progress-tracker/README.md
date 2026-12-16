@@ -6,7 +6,7 @@ Major architectural decisions live in [docs/decisions/](../decisions/) (one numb
 
 ## Weekly Logs
 - [Winter Week 1](winter-w1.md) — Repo/Flutter hello-world, CV encoder benchmark & data pipelines, labelling kit *(Platform & CV done; Recommender pending merge)*
-- Winter Week 2 — *upcoming (Milestone 1)* — see [ml/cv/nextSteps.md](../../ml/cv/nextSteps.md)
+- [Winter Week 2](winter-w2.md) — Milestone 1: zero-shot baseline, CV model v1 & testing report, recommender simulator v1 & baselines *(CV Milestone 1 done — Gate 1–4 recorded; Recommender pending Coen's update)*
 
 ## Architectural Decisions
 - [001 — Platform & Playtest Distribution](../decisions/001-platform-and-distribution.md) *(Draft — Week 3 sign-off)*

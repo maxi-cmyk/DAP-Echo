@@ -1,83 +1,51 @@
-# CV Next Steps — Winter Week 2 (Milestone 1)
+# CV Model v2 — Winter Week 4 Fine-Tuning Plan
 
-**Branch:** `cv/week1-benchmark-and-data` (cut `cv/week2-baseline-and-heads` from here or `main` once merged)  
-**Deadline:** Before **Dec 19** (Max overseas Dec 19–28)  
-**Milestone 1 Exit Criteria:** Labelled 200–300 photo local test set + zero-shot tagger baseline metrics recorded + CV model v1 (scene & object heads) + 32D/64D PCA artifacts ready for Coen.
+**Owners:** Max & Rae (starting Dec 26–28)  
+**Baseline:** [docs/progress-tracker/winter-w2.md](../../docs/progress-tracker/winter-w2.md) (CV Model v1 Gate 1–4 results)  
+**Locked Decisions:** [002 — CV Encoder Shortlist & Selection](../../docs/decisions/002-cv-encoder-shortlist.md) (`MobileCLIP-S1`), [003 — CV-to-Bandit Feature Handoff](../../docs/decisions/003-cv-to-bandit-handoff.md) (`features_64d`, `d = 97`)
 
----
-
-## 1. Current State (Verified)
-
-- **Encoder shortlist locked** ([docs/decisions/002-cv-encoder-shortlist.md](../../docs/decisions/002-cv-encoder-shortlist.md)):
-  - Primary: **MobileCLIP-S1** (21.5M params, ~20.5 MB INT8, 512-dim, zero-shot capable).
-  - Baselines: **CLIP-ViT-B/32** (proposal reference) and **SigLIP-B/16** (upper-bound check).
-- **Datasets in Google Drive** (`MyDrive/DAP-Echo/data/`):
-  - `open_images/manifest_w1.csv` — **1,500 images** across 24 classes.
-  - `places365/places365_reminiscence_val.tar` + `manifest_reminiscence_val.csv` — **5,300 images** across 53 scenes.
-- **Labelling kit ready:** `labelling/taxonomy.json`, `labelling/labels_template.csv`, `labelling/validate_labels.py`.
+**Non-negotiable rules:**
+- `local_test_set` (`266` photos in `MyDrive/DAP-Echo/data/local_test_set/`) stays **strictly frozen and test-only** — every v2 experiment is scored on the exact same Gate 3 metrics so Milestone 1 → Milestone 2 gains stay leak-free.
+- Keep `local_test_bandit_features.npz` and `bandit_features_schema.json` backwards-compatible with [003-cv-to-bandit-handoff.md](../../docs/decisions/003-cv-to-bandit-handoff.md) so Coen swaps the file with zero code changes.
 
 ---
 
-## 2. Existing Code & Data Gotchas (Ponytail Audit)
+## Priority 1 — Fix Western-to-SG Scene Domain Shift (`0.603` ZS → `0.485` Linear)
 
-Fix these when writing Week 2 notebooks — do not work around them blindly:
-
-1. **Places365 `image_path` points to ephemeral Colab SSD (`/content/tmp_places365/filtered/...`)**
-   - Those files disappear when a Colab runtime resets.
-   - **Fix:** At the top of `03` and `04`, unpack `places365_reminiscence_val.tar` to `/content/tmp_places365/filtered` (takes ~3s) before loading `manifest_reminiscence_val.csv`.
-2. **Places365 keyword filter pulled noisy classes (53 scenes)**
-   - Substring matching included `galley`, `zen_garden`, `japanese_garden`, `supermarket`, `beach_house`, plus `mosque/outdoor` (contains `/`).
-   - **Fix:** Filter `manifest_reminiscence_val.csv` in-memory to an explicit allowlist of ~12–15 Echo-relevant scenes (mapped cleanly toward `taxonomy.json`) before training the scene head.
-3. **Open Images class imbalance (1,500 samples / 24 classes)**
-   - Rare classes (e.g., `Musical instrument`, `Tea`) may have very few positives.
-   - **Fix:** Print per-class positive counts in `04` and pass `pos_weight` (or drop classes with `< 15` positives) before training the multi-label head.
-4. **Ignore Week 1 `onnx_export_ok = False` and `MobileCLIP-S0` skip**
-   - `MobileCLIP-S0` isn't in this `open_clip` build; `MobileCLIP-S1` is already small enough.
-   - ONNX/TFLite export failed only because `onnxscript` wasn't installed — export belongs in **Sem 2 Week 6**, not Week 2.
-5. **Preprocessing rules from [Team30_EDA.ipynb](../Team30_EDA.ipynb)**
-   - Always `.convert("RGB")` (handles 1-channel B&W 1930s–1960s archival photos) and skip corrupted or `< 224×224` px images in `03` and `04`.
+- **Why:** Places365 linear scene head gained `+7.3 pts` in-domain (`0.763 → 0.836`) but dropped `-11.9 pts` on Singapore photos (`0.603 → 0.485`), misclassifying mosque ablution areas, hawker centres, and shophouses.
+- **Step 1a (Zero-cost quick win, ~30 min):**
+  - Build a **multi-prompt Singapore ensemble** (`5–8` curated templates per scene, e.g. `"a photo of a Singapore HDB void deck"`, `"a hawker centre food stall in Singapore"`).
+  - Test a **residual zero-shot blend** (`logits = α * linear_z + (1 - α) * zs_z`, tuning `α` on a validation fold) instead of replacing zero-shot outright.
+  - **Pass target:** Beat `CLIP-ViT-B/32` (`0.613`) and `MobileCLIP-S1` ZS (`0.603`) on `scene_cov10_top1`, and push all-13 Top-1 `> 0.60`.
+- **Step 1b (Disjoint SG training split — Max & Rae):**
+  - Assemble a **strictly disjoint `300–500` image Singapore training split** (assert `0` filename/URL/pHash overlap with `local_test_set`) covering SG scenes (`hawker_kopitiam`, `void_deck_hdb`, `kampong`, `wet_market`, `street_shophouse`, `temple_place_of_worship`) plus `1950s–1970s` archival scenes.
+  - Train a **residual linear or 2-layer MLP adapter** on frozen `MobileCLIP-S1` embeddings first; only try **last-block LoRA** if the adapter plateaus below target.
+  - **Pass target:** All-13 Scene Top-1 `>= 0.70`, SG-only (`void_deck_hdb`, `kampong`) `>= 0.80`.
 
 ---
 
-## 3. What We're Skipping in Week 2 (YAGNI)
+## Priority 2 — Cut Safety Filter False-Positive Rate (`48.9%` → `<= 15%`)
 
-- **No custom `ipywidgets` labelling UI** — label in Google Sheets using `labels_template.csv` alongside your Drive folder, then validate with `validate_labels.py`.
-- **No ONNX / TFLite export or `reparameterize_model()` benchmarking** — save for Sem 2 Week 6.
-- **No MLP hyperparameter sweeps or fine-tuning the backbone** — frozen MobileCLIP-S1 embeddings + a single linear probe (`LogisticRegression` or `nn.Linear`) is fast, hard to overfit, and enough for CV model v1 (fine-tuning is Week 4 with Rae).
-- **No Date Estimation in the Wild download yet** — era head is **Sem 2 Week 1**.
+- **Why:** Zero-shot `MobileCLIP-S1` hits `90.7%` recall on `sensitive_flags` (`war_occupation`, `funeral_grief`, `hospital_illness`), but flags `48.9%` of safe photos.
+- **What:**
+  - First test **contrastive safe-vs-sensitive prompt scoring** (`score(sensitive) - score(safe_anchor)`) and sweep per-flag thresholds on a disjoint validation slice.
+  - If FPR remains `> 15%` at `90%` recall, train a tiny **3-class / binary linear safety head** on frozen `MobileCLIP-S1` embeddings using disjoint Wikimedia/Open Images training examples of wartime, hospitals, funerals, and everyday scenes.
+- **Pass target:** **`Recall >= 90%`** with **`FPR <= 15%`** on `local_test_set`.
 
 ---
 
-## 4. Lean Week 2 Execution Plan (In Order)
+## Priority 3 — Fix Vintage B&W Hallucinations & Rare-Object mAP
 
-### Step 1 — Assemble & Label Local Test Set (Target: 200 photos minimum, 300 ideal)
-- **Auto-fetch ~140 CC-licensed Singapore photos** using a small Wikimedia Commons API script (`ml/cv/fetch_sg_images.py`, ~40 lines stdlib) covering hawker centres, street food, HDB/void decks, wet markets, shophouses, temples/mosques/churches, parks/beaches, and SG festivals. Log filename + license + author + year to `attribution.csv` in Drive.
-- **Top up ~60–100 photos** into `MyDrive/DAP-Echo/data/local_test_set/images/`:
-  - ~40–60 family/home/wedding/childhood photos (Unsplash/Pexels CC0 or consenting personal photos — keep strictly in private Drive).
-  - ~20–30 vintage SG / sensitive-topic photos (NLB Reminiscence Library Package via `aic.sg`, NAS Archives Online — private research use only; include ~10 sensitive-topic examples to test the safety blocklist).
-- **Label in Google Sheets** (`labels_template.csv`), export as `MyDrive/DAP-Echo/data/local_test_set/labels.csv`, and validate:
-  ```bash
-  python3 ml/cv/labelling/validate_labels.py path/to/labels.csv --images-dir path/to/images
-  ```
+- **Why:** `8` of the worst `20` errors in `v1_worst20_errors.csv` were `1940s–1950s` B&W/sepia photos where monochrome aesthetics triggered false `family_group`/`childhood` tags; meanwhile `Object Macro mAP` (`0.599`) trailed `MobileCLIP-S1` ZS (`0.688`).
+- **What:**
+  - Add **grayscale augmentation** (`RandomGrayscale(p=0.2)`) when caching training embeddings for linear/MLP heads so monochrome photos stop collapsing onto `family_group`/`childhood`.
+  - Flip `TOP_UP_RARE_OPEN_IMAGES = True` (pulling `books_letters`, `sea_waterfront`, `bicycle_trishaw`, `musical_instrument`, `coffee_tea`) and re-evaluate in `05_finetune_v2.ipynb`.
+- **Pass target:** Beat `MobileCLIP-S1` ZS `Object Macro mAP` (`> 0.688`) while keeping calibrated `R-Precision@5 >= 0.85`.
 
-### Step 2 — Zero-Shot Tagger Baseline (`ml/cv/03_zeroshot_baseline.ipynb`)
-- Run **MobileCLIP-S1**, **CLIP-ViT-B/32 (proposal baseline)**, and **SigLIP-B/16** zero-shot on `local_test_set/labels.csv` (and Places365/Open Images val splits).
-- Compute & save `MyDrive/DAP-Echo/benchmarks/milestone1_zeroshot_baseline.csv`:
-  - **Precision@5** on objects & life-stage tags (RQ1 target: `>= 0.70`).
-  - **Top-1 / Top-5 accuracy** on scenes.
-  - **Recall** on `sensitive_flags` (safety check).
-  - Top failure cases on Singapore-specific scenes (informs Week 4 fine-tuning).
+---
 
-### Step 3 — Cached Embeddings + CV Model v1 (`ml/cv/04_train_heads_v1.ipynb`)
-- Extract & save **MobileCLIP-S1** (512-dim) embeddings once to `MyDrive/DAP-Echo/embeddings_cache/`:
-  - `places365_val.npz`, `open_images_w1.npz`, `local_test_set.npz`.
-- Train two simple linear heads on frozen embeddings (train/val split):
-  - **Scene head** (Cross-Entropy on filtered Places365 scenes).
-  - **Object multi-label head** (BCEWithLogits on Open Images V7 classes).
-- Fit **32D and 64D PCA** (`sklearn.decomposition.PCA`) on cached embeddings and save `pca_32.npz` / `pca_64.npz` for Coen's contextual bandit.
-- Save checkpoints to `MyDrive/DAP-Echo/checkpoints/` and compare **CV model v1** vs. **zero-shot baseline** on the same metrics.
+## Explicitly Deferred Beyond Week 4 (YAGNI)
 
-### Step 4 — Milestone 1 Handoff (Before Dec 19)
-- Record final Milestone 1 numbers in `docs/milestone1-cv-baseline.md`.
-- Confirm `MyDrive/DAP-Echo/` is shared with **Rae**, **Coen**, and **Shan He** (tell them to *Add shortcut to Drive* → `MyDrive/DAP-Echo`).
-- Commit and push `cv/week2-baseline-and-heads` (and merge Week 1/2 into `main` once checked).
+- **Era-estimation head (`Date Estimation in the Wild`):** Scheduled for **Sem 2 Week 1**.
+- **`reparameterize_model()` fusion & TFLite/ONNX quantization + Flutter wiring:** Scheduled for **Sem 2 Week 6**.
+- **Pre-Milestone 2 hygiene:** Human spot-check ~20–30 rows of the AI-assisted `local_test_set/labels.csv` (and optionally add a few `wedding_attire` / `musical_instrument` photos) before locking final Milestone 2 tables.

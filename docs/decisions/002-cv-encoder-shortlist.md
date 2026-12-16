@@ -1,8 +1,9 @@
-# Echo CV — Winter Week 1 Preliminary Model Shortlist
+# 002 — CV Encoder Shortlist & Selection
 
+**Status:** Confirmed in Winter Week 2 (**MobileCLIP-S1** locked as primary encoder)  
 **Owner:** Max  
-**Notebook:** [ml/cv/01_encoder_benchmark.ipynb](../../ml/cv/01_encoder_benchmark.ipynb)  
-**Raw results:** [ml/cv/week1_encoder_benchmark_results.csv](../../ml/cv/week1_encoder_benchmark_results.csv)
+**Notebooks:** [ml/cv/01_encoder_benchmark.ipynb](../../ml/cv/01_encoder_benchmark.ipynb) (speed/size), [ml/cv/03_zeroshot_baseline.ipynb](../../ml/cv/03_zeroshot_baseline.ipynb) & [ml/cv/04_train_heads_v1.ipynb](../../ml/cv/04_train_heads_v1.ipynb) (Gate 2–4 accuracy)  
+**Raw results:** [ml/cv/week1_encoder_benchmark_results.csv](../../ml/cv/week1_encoder_benchmark_results.csv), `MyDrive/DAP-Echo/benchmarks/week2_v1/`
 
 ---
 
@@ -38,7 +39,20 @@
 
 ---
 
-## 3. Next Steps (Winter Week 2)
-1. Finish labelling the 200–300 Singapore/family local test set (`MyDrive/DAP-Echo/data/local_test_set/`).
-2. Run zero-shot **precision@5** comparison of **MobileCLIP-S1** vs. **SigLIP-B/16** vs. **CLIP-ViT-B/32** on the labelled test set (Milestone 1 baseline).
-3. Benchmark fused (`reparameterize_model`) MobileCLIP-S1 latency and begin training linear/MLP **scene** (Places365) and **object** (Open Images V7) heads on top of cached embeddings.
+## 3. Winter Week 2 Confirmation (Gate 3 Held-Out `local_test_set`, `N = 266`)
+
+The Week 2 held-out benchmark ([winter-w2.md](../progress-tracker/winter-w2.md)) **confirmed `MobileCLIP-S1` as our locked primary encoder**:
+
+| Encoder (`local_test_set`, `N = 266`) | Est. INT8 (MB) | Scene Top-1 (10 cov) | Scene Top-3 (all 13) | SG-Only Scene | Object mAP (9) | Combined `R-Precision@5` | Safety Recall / FPR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CLIP-ViT-B/32** (ZS Baseline) | `83.8` | **`0.6134`** | `0.7857` | `0.6786` | `0.6059` | `0.7159` | `0.977 / 0.538` |
+| **SigLIP-B/16** (ZS Ceiling) | `88.6` | `0.5773` | `0.8045` | `0.6429` | `0.6080` | `0.6310` | `0.884 / 0.283` |
+| **MobileCLIP-S1** (Zero-Shot) | **`20.5`** | `0.6031` | **`0.8271`** | **`0.7143`** | **`0.6879`** | `0.7786` | `0.907 / 0.489` |
+| **CV Model v1 (`MobileCLIP-S1` + Linear)** | **`~20.6`** | `0.4845`* | `0.6692`* | `0.7143` | `0.5985` | **`0.8502`** | `0.907 / 0.489` |
+
+*\*Linear scene head trained only on Western Places365 overfit away from Singapore scenes (`0.836` in-domain val → `0.485` SG test); `MobileCLIP-S1` zero-shot outperformed both larger encoders on SG scenes and objects at **4× smaller size**.*
+
+**Locked decisions going into Week 4:**
+1. **Primary encoder:** **MobileCLIP-S1 (`datacompdr`)** — beats both `CLIP-ViT-B/32` and `SigLIP-B/16` on `R-Precision@5`, `Scene Top-3`, and `SG-Only Scene` at `~20.5 MB` INT8.
+2. **Bandit feature handoff:** Exported via `MobileCLIP-S1` + `PCA-64` (`d = 97`); see [003 — CV-to-Bandit Feature Handoff](003-cv-to-bandit-handoff.md).
+3. **Next (Week 4 with Rae):** Fix the 3 Gate 3 error slices (SG scene domain shift, safety filter `48.9%` FPR, and vintage B&W hallucinations) per [ml/cv/nextSteps.md](../../ml/cv/nextSteps.md); keep `reparameterize_model()` fusion and TFLite/ONNX export for Sem 2 Week 6.

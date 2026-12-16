@@ -1,15 +1,16 @@
-# Echo Computer Vision (Winter Week 1)
+# Echo Computer Vision (Winter Weeks 1–2)
 
-This folder holds the Colab-ready CV notebooks and local test-set labelling kit for **Echo**.
+This folder holds the Colab-ready CV notebooks, dataset fetchers, and local test-set labelling kit for **Echo**.
 
 ## Contents
 
-1. **[01_encoder_benchmark.ipynb](01_encoder_benchmark.ipynb)** — Benchmarks candidate on-device encoders (**MobileCLIP-S0/S1**, **SigLIP-B/16**, **MobileNetV3-Large**, plus **CLIP ViT-B/32** reference) on parameter count, FP32/INT8 size, CPU/GPU latency, ONNX exportability, and qualitative zero-shot tagging. Saves `encoder_benchmark_results.csv` to Google Drive.
-2. **[02_data_pipelines.ipynb](02_data_pipelines.ipynb)** — Sets up the shared Google Drive folder structure, downloads reminiscence-relevant subsets of **Open Images V7** (via FiftyOne) and **Places365** (256×256 small split), generates clean CSV manifests, and smoke-tests a PyTorch `Dataset` loader.
-3. **[labelling/](labelling/)** — Schema and validation kit for the 200–300 photo Singapore/family local test set:
-   - `taxonomy.json` — Allowed labels for `scene`, `objects`, `era`, `life_stage`, `sensitive_flags`, and `source`.
-   - `labels_template.csv` — Import directly into Google Sheets in your shared Drive to start labelling.
-   - `validate_labels.py` — Checks your exported `labels.csv` against `taxonomy.json` and reports label counts and progress toward 200–300 photos.
+1. **[01_encoder_benchmark.ipynb](01_encoder_benchmark.ipynb)** — Week 1: Benchmarks candidate on-device encoders (**MobileCLIP-S1**, **SigLIP-B/16**, **MobileNetV3-Large**, plus **CLIP ViT-B/32** reference).
+2. **[02_data_pipelines.ipynb](02_data_pipelines.ipynb)** — Week 1: Initializes `MyDrive/DAP-Echo/`, downloads **Open Images V7** (`1,500`) and **Places365** (`5,300`) subsets, and exports CSV manifests.
+3. **[fetch_sg_images.py](fetch_sg_images.py)** — Week 2: Pure-stdlib Wikimedia Commons fetcher for CC-licensed Singapore scenes (`hawker_kopitiam`, `void_deck_hdb`, `kampong`, `wet_market`, etc.) with `attribution.csv` and prefilled labels.
+4. **[03_zeroshot_baseline.ipynb](03_zeroshot_baseline.ipynb)** — Week 2 (Milestone 1): Runs zero-shot baseline across **CLIP-ViT-B/32**, **MobileCLIP-S1**, and **SigLIP-B/16** (Gates 1–3).
+5. **[04_train_heads_v1.ipynb](04_train_heads_v1.ipynb)** — Week 2 (Milestone 1): Extracts/caches `MobileCLIP-S1` embeddings, trains linear scene (`10` classes) & object (`7+` active classes) heads, fits leak-free `32D`/`64D` PCA, and exports checkpoints/benchmarks (Gates 2–4).
+6. **[nextSteps.md](nextSteps.md)** — Winter Week 4 CV Model v2 fine-tuning plan (driven by Week 2 Gate 3 error analysis).
+7. **[labelling/](labelling/)** — Schema (`taxonomy.json`), Google Sheets template (`labels_template.csv`), and CSV validator (`validate_labels.py`).
 
 ## Shared Google Drive Layout
 
@@ -31,11 +32,18 @@ MyDrive/DAP-Echo/
         └── labels.csv           # Exported from Google Sheets (validated via validate_labels.py)
 ```
 
-## Quick Start (Colab)
+## Quick Start (Colab & Local)
 
-1. Open `02_data_pipelines.ipynb` in Google Colab (T4 GPU runtime) and run all cells to initialize `MyDrive/DAP-Echo/` and download the Open Images & Places365 subsets.
-2. Open `01_encoder_benchmark.ipynb` in Google Colab (T4 GPU runtime) and run all cells to generate the Week 1 preliminary model shortlist.
-3. Upload `labelling/labels_template.csv` to `MyDrive/DAP-Echo/data/local_test_set/` as a Google Sheet, start adding & labelling photos in `images/`, and validate periodically:
+1. **Week 1 (Done):** `02_data_pipelines.ipynb` + `01_encoder_benchmark.ipynb`.
+2. **Week 2 — Assemble & label `local_test_set` (`200–300` photos):**
    ```bash
-   python3 ml/cv/labelling/validate_labels.py path/to/labels.csv
+   python3 ml/cv/fetch_sg_images.py --out-dir /tmp/sg_test_set --target 150
    ```
+   Upload `images/` + top up family/archival photos in `MyDrive/DAP-Echo/data/local_test_set/`, label in Google Sheets, export `labels.csv`, and validate:
+   ```bash
+   python3 ml/cv/labelling/validate_labels.py path/to/labels.csv --images-dir path/to/images
+   ```
+3. **Week 2 — Run Milestone 1 notebooks in Google Colab (T4 GPU runtime):**
+   - Run `03_zeroshot_baseline.ipynb` (Gates 1–3 zero-shot baseline).
+   - Run `04_train_heads_v1.ipynb` (caches embeddings, trains v1 linear heads, fits `32D`/`64D` PCA, evaluates Gates 2–4).
+4. Record the output numbers in [docs/progress-tracker/winter-w2.md](../../docs/progress-tracker/winter-w2.md).

@@ -39,8 +39,17 @@
 ---
 
 ## Recommender (Coen)
-- **Status:** Pending merge into `ml/recommender/`
-- **Done:** *(Coen to update with toy bandit notebook & observations)*
+- **Status:** Done
+- **Done:**
+  - Built toy contextual-bandit notebook ([01_toy_bandits.ipynb](../../ml/recommender/01_toy_bandits.ipynb)): LinUCB, Linear Thompson Sampling, random and popularity baselines on a synthetic environment (`300` items, `20` candidates/round, `500` rounds, `30` simulated users).
+  - Swept exploration strength (`α`, `v`), feature size (`d = 16 / 65 / 97`) and reaction noise; added a sessions-to-adapt metric (`20` photos/session).
+- **Key Metrics (`d = 16`):**
+  - **Regret@500:** LinUCB `46`, LinTS `51`, popularity `115`, random `199`. **Positive-response rate:** `~0.80` (both bandits) vs `0.66` (popularity) / `0.50` (random).
+  - **Preference recovery** cos(θ̂, θ*): `0.79` (LinUCB), `0.78` (LinTS). Both bandits beat popularity from **session 2**.
+- **Key Findings:**
+  - At real feature sizes (`d = 65 / 97`) neither bandit beats popularity within `500` rounds (regret `~67–75` vs `~55–58`). This is partly a toy artefact (random vectors weaken the personal signal as `d` grows); to recheck on real features in Week 2, with a fixed photo library and a caretaker-profile warm start.
+  - LinTS is far more sensitive to its exploration parameter than LinUCB (regret `48 → 98` as `v` goes `0 → 2`, vs `45–48` across all `α`); bandit choice deferred to Week 4.
+  - Pure greedy did about as well as tuned exploration, because fresh random candidates explore for free. This is unlikely to hold with a person's small, fixed library.
 
 ---
 
@@ -52,5 +61,6 @@
 ## Open Questions & Blockers
 - [ ] **Team:** Confirm everyone has access to `MyDrive/DAP-Echo/` (click *Add shortcut to Drive* → `MyDrive/DAP-Echo` so Colab paths match).
 - [ ] **Max (Week 2, before Dec 19):** Collect & label 200+ local Singapore/family test photos, run zero-shot baseline (`03`), and train linear scene/object heads + 32D/64D PCA (`04`).
-- [ ] **Coen:** Push Week 1 toy bandit notebook into `ml/recommender/` and confirm expected PCA feature format (`32D` vs `64D`).
+- [x] **Coen:** Push Week 1 toy bandit notebook into `ml/recommender/`.
+- [ ] **Coen (Week 3):** Confirm PCA feature format (`32D` vs `64D`) on real features in the simulator (see [003 — CV-to-Bandit Feature Handoff](../decisions/003-cv-to-bandit-handoff.md)).
 - [ ] **Shan He (Week 3):** Review [001 — Platform & Playtest Distribution](../decisions/001-platform-and-distribution.md) to lock Android-only vs. iOS and playtest distribution method.

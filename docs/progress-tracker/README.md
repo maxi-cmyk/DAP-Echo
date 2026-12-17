@@ -5,7 +5,7 @@ One markdown file per week (`winter-w1.md`, `winter-w2.md`, `sem2-w1.md`, ...) w
 Major architectural decisions live in [docs/decisions/](../decisions/) (one numbered file per decision). Reference proposal sections live in [docs/references/](../references/).
 
 ## Weekly Logs
-- [Winter Week 1](winter-w1.md) — Repo/Flutter hello-world, CV encoder benchmark & data pipelines, labelling kit *(Platform & CV done; Recommender pending merge)*
+- [Winter Week 1](winter-w1.md) — Repo/Flutter hello-world, CV encoder benchmark & data pipelines, labelling kit *(Platform, CV & Recommender done)*
 - [Winter Week 2](winter-w2.md) — Milestone 1: zero-shot baseline, CV model v1 & testing report, recommender simulator v1 & baselines *(CV Milestone 1 done — Gate 1–4 recorded; Recommender pending Coen's update)*
 
 ## Architectural Decisions

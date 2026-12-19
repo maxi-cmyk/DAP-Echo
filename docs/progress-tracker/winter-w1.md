@@ -21,8 +21,8 @@
 ## CV (Max)
 - **Status:** Done (local test-set labelling setup done; photo collection/labelling continues into Week 2)
 - **Done:**
-  - Benchmarked 4 candidate encoders on Colab CPU & T4 GPU ([01_encoder_benchmark.ipynb](../../ml/cv/01_encoder_benchmark.ipynb)).
-  - Built dataset download pipeline ([02_data_pipelines.ipynb](../../ml/cv/02_data_pipelines.ipynb)) into shared Google Drive (`MyDrive/DAP-Echo/data/`):
+  - Benchmarked 4 candidate encoders on Colab CPU & T4 GPU ([01_encoder_benchmark.ipynb](../../ml/cv/archive/01_encoder_benchmark.ipynb)).
+  - Built dataset download pipeline ([02_data_pipelines.ipynb](../../ml/cv/archive/02_data_pipelines.ipynb)) into shared Google Drive (`MyDrive/DAP-Echo/data/`):
     - **Open Images V7:** `1,500` validation images across `24` classes (`open_images/manifest_w1.csv`).
     - **Places365 (256×256 val):** `5,300` filtered images across `53` scenes (`places365/places365_reminiscence_val.tar` + `manifest_reminiscence_val.csv`).
   - Created local test-set labelling schema, Sheets template, and validator ([ml/cv/labelling/](../../ml/cv/labelling/)).

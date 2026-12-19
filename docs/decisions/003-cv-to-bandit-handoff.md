@@ -3,7 +3,7 @@
 **Status:** Active (v1 exported; interface frozen for Week 3–4)  
 **Owners:** Max (CV) → Coen (Recommender / Contextual Bandit)  
 **Date:** 2026-12-16  
-**Source Notebook:** [ml/cv/04_train_heads_v1.ipynb](../../ml/cv/04_train_heads_v1.ipynb)  
+**Source Notebook:** [ml/cv/archive/04_train_heads_v1.ipynb](../../ml/cv/archive/04_train_heads_v1.ipynb) *(v2 drop-in exported by [ml/cv/05_cv_model_v2.ipynb](../../ml/cv/05_cv_model_v2.ipynb))*  
 **Results Context:** [docs/progress-tracker/winter-w2.md](../progress-tracker/winter-w2.md) (Gate 4)
 
 ---

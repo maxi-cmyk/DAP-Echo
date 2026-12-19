@@ -17,8 +17,8 @@
 - **Status:** **Milestone 1 CV complete** (`03` and `04` finished on Colab T4 GPU with `N = 266` visually-reviewed `local_test_set` photos; Gate 1–4 CSVs and checkpoints saved in Drive). *Note: `labels.csv` is AI-assisted visual labelling from contact sheets — pending Max's 20–30 photo human spot-check.*
 - **Done:**
   - [x] Built stdlib Wikimedia Commons Singapore photo fetcher ([ml/cv/fetch_sg_images.py](../../ml/cv/fetch_sg_images.py)) covering 25 verified categories across all 13 scenes, 1950s–1980s eras, and sensitive flags
-  - [x] Built zero-shot baseline notebook ([ml/cv/03_zeroshot_baseline.ipynb](../../ml/cv/03_zeroshot_baseline.ipynb))
-  - [x] Built CV Model v1 training & PCA export notebook ([ml/cv/04_train_heads_v1.ipynb](../../ml/cv/04_train_heads_v1.ipynb))
+  - [x] Built zero-shot baseline notebook ([ml/cv/archive/03_zeroshot_baseline.ipynb](../../ml/cv/archive/03_zeroshot_baseline.ipynb))
+  - [x] Built CV Model v1 training & PCA export notebook ([ml/cv/archive/04_train_heads_v1.ipynb](../../ml/cv/archive/04_train_heads_v1.ipynb))
   - [x] Assembled & visually labelled `266`-photo held-out `local_test_set` (`279` fetched to Drive, `13` non-photo/off-topic scans dropped; `MyDrive/DAP-Echo/data/local_test_set/labels.csv`)
   - [x] Passed Gate 1 validation ([validate_labels.py](../../ml/cv/labelling/validate_labels.py) exit `0`, zero train/test overlap)
   - [x] Ran zero-shot baseline across `CLIP-ViT-B/32`, `MobileCLIP-S1`, and `SigLIP-B/16` on both Gate 2 (val) and Gate 3 (`local_test_set`) (`03_zeroshot_baseline.ipynb`)
@@ -71,7 +71,7 @@
 | **Combined `Recall@5` (`23` obj + life tags)** | `0.7140` | `0.6289` | `0.7769` | **`0.8482`**\* | — |
 | **Safety `sensitive_flags` Recall / FPR** | `0.9767 / 0.5381` | `0.8837 / 0.2825` | `0.9070 / 0.4888` | `0.9070 / 0.4888` *(S1 ZS)* | High recall met (`90.7%`); FPR high |
 
-*\*v1 combined tag ranking uses validation-set z-score standardization across the trained object linear head and zero-shot cultural/life-stage prompts (implemented in [04_train_heads_v1.ipynb](../../ml/cv/04_train_heads_v1.ipynb)). Note: `wedding_attire` and `musical_instrument` have `0` positives in `local_test_set` and are omitted from macro mAP.*
+*\*v1 combined tag ranking uses validation-set z-score standardization across the trained object linear head and zero-shot cultural/life-stage prompts (implemented in [04_train_heads_v1.ipynb](../../ml/cv/archive/04_train_heads_v1.ipynb)). Note: `wedding_attire` and `musical_instrument` have `0` positives in `local_test_set` and are omitted from macro mAP.*
 
 **Key Gate 3 Takeaway:**
 - **What worked:** Calibrated v1 top-K tag ranking decisively beats every zero-shot baseline (**`R-Precision@5 = 0.8502`** vs `0.7159` CLIP-B/32 and `0.7786` MobileCLIP-S1 ZS; **`Object R-Precision@3 = 0.9426`**).
@@ -99,7 +99,7 @@
 - **Artifacts / Links:**
   - Decisions: [002 — CV Encoder Shortlist & Selection](../decisions/002-cv-encoder-shortlist.md), [003 — CV-to-Bandit Feature Handoff](../decisions/003-cv-to-bandit-handoff.md)
   - Week 4 Fine-Tuning Plan: [ml/cv/nextSteps.md](../../ml/cv/nextSteps.md)
-  - Fetcher & Notebooks: [ml/cv/fetch_sg_images.py](../../ml/cv/fetch_sg_images.py), [ml/cv/03_zeroshot_baseline.ipynb](../../ml/cv/03_zeroshot_baseline.ipynb), [ml/cv/04_train_heads_v1.ipynb](../../ml/cv/04_train_heads_v1.ipynb)
+  - Fetcher & Notebooks: [ml/cv/fetch_sg_images.py](../../ml/cv/fetch_sg_images.py), [ml/cv/archive/03_zeroshot_baseline.ipynb](../../ml/cv/archive/03_zeroshot_baseline.ipynb), [ml/cv/archive/04_train_heads_v1.ipynb](../../ml/cv/archive/04_train_heads_v1.ipynb)
   - Drive outputs: `MyDrive/DAP-Echo/benchmarks/week2_v1/`, `MyDrive/DAP-Echo/checkpoints/`
 
 ---

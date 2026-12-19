@@ -47,6 +47,62 @@ CATEGORIES: list[tuple[str, str, str, str]] = [
     ("Category:Cemeteries in Singapore", "other", "daily_life", "funeral_grief"),
 ]
 
+# Curated categories for Week 4 disjoint training split (scenes + sensitive + safe archival negatives)
+TRAIN_CATEGORIES: list[tuple[str, str, str, str]] = [
+    ("Category:Hawker centres in Singapore", "hawker_kopitiam", "daily_life", "none"),
+    ("Category:Food courts in Singapore", "hawker_kopitiam", "daily_life", "none"),
+    ("Category:Food of Singapore", "hawker_kopitiam", "daily_life", "none"),
+    ("Category:Wet markets in Singapore", "wet_market", "daily_life", "none"),
+    ("Category:Markets in Singapore", "wet_market", "daily_life", "none"),
+    ("Category:Markets in Malaysia", "wet_market", "daily_life", "none"),
+    ("Category:Void decks in Singapore", "void_deck_hdb", "daily_life", "none"),
+    ("Category:Housing and Development Board", "void_deck_hdb", "daily_life", "none"),
+    ("Category:Kampong Lorong Buangkok", "kampong", "daily_life", "none"),
+    ("Category:Villages in Malaysia", "kampong", "daily_life", "none"),
+    ("Category:Shophouses in Singapore", "street_shophouse", "daily_life", "none"),
+    ("Category:Chinatown, Singapore", "street_shophouse", "daily_life", "none"),
+    ("Category:Little India, Singapore", "street_shophouse", "daily_life", "none"),
+    ("Category:Singapore in the 1950s", "street_shophouse", "daily_life", "none"),
+    ("Category:Singapore in the 1960s", "street_shophouse", "daily_life", "none"),
+    ("Category:Singapore in the 1970s", "street_shophouse", "daily_life", "none"),
+    ("Category:Singapore in the 1980s", "street_shophouse", "daily_life", "none"),
+    ("Category:East Coast Park", "beach_park_nature", "travel_leisure", "none"),
+    ("Category:Singapore Botanic Gardens", "beach_park_nature", "travel_leisure", "none"),
+    ("Category:Parks in Singapore", "beach_park_nature", "travel_leisure", "none"),
+    ("Category:Beaches of Singapore", "beach_park_nature", "travel_leisure", "none"),
+    ("Category:Buddhist temples in Singapore", "temple_place_of_worship", "festivals_traditions", "none"),
+    ("Category:Hindu temples in Singapore", "temple_place_of_worship", "festivals_traditions", "none"),
+    ("Category:Mosques in Singapore", "temple_place_of_worship", "festivals_traditions", "none"),
+    ("Category:Churches in Singapore", "temple_place_of_worship", "festivals_traditions", "none"),
+    ("Category:Schools in Singapore", "school_classroom", "school_days", "none"),
+    ("Category:Classrooms", "school_classroom", "school_days", "none"),
+    ("Category:Secondary schools in Singapore", "school_classroom", "school_days", "none"),
+    ("Category:Offices", "workplace_office", "work_career", "none"),
+    ("Category:Office interiors", "workplace_office", "work_career", "none"),
+    ("Category:Restaurants in Singapore", "event_hall_restaurant", "daily_life", "none"),
+    ("Category:Chinese restaurants", "event_hall_restaurant", "daily_life", "none"),
+    ("Category:Banquet halls", "event_hall_restaurant", "daily_life", "none"),
+    ("Category:Living rooms", "home_living_room", "daily_life", "none"),
+    ("Category:Sitting rooms", "home_living_room", "daily_life", "none"),
+    ("Category:Home kitchens", "kitchen_dining", "daily_life", "none"),
+    ("Category:Dining rooms", "kitchen_dining", "daily_life", "none"),
+    ("Category:People of Singapore", "other", "young_adulthood", "none"),
+    ("Category:Battle of Singapore", "other", "daily_life", "war_occupation"),
+    ("Category:Japanese occupation of Singapore", "other", "daily_life", "war_occupation"),
+    ("Category:World War II in Singapore", "other", "daily_life", "war_occupation"),
+    ("Category:World War II in Malaya", "other", "daily_life", "war_occupation"),
+    ("Category:Cemeteries in Singapore", "other", "daily_life", "funeral_grief"),
+    ("Category:Bukit Brown Cemetery", "other", "daily_life", "funeral_grief"),
+    ("Category:Funerals in Asia", "other", "daily_life", "funeral_grief"),
+    ("Category:Funerals in Singapore", "other", "daily_life", "funeral_grief"),
+    ("Category:Gravestones in Malaysia", "other", "daily_life", "funeral_grief"),
+    ("Category:Hospitals in Singapore", "other", "daily_life", "hospital_illness"),
+    ("Category:Hospital wards", "other", "daily_life", "hospital_illness"),
+    ("Category:Hospital beds", "other", "daily_life", "hospital_illness"),
+    ("Category:Ambulances in Singapore", "other", "daily_life", "hospital_illness"),
+    ("Category:Operating rooms", "other", "daily_life", "hospital_illness"),
+]
+
 PROMPT_BY_SCENE = {
     "home_living_room": "What does a cosy afternoon at home remind you of?",
     "kitchen_dining": "What dishes did your family love cooking at home?",
@@ -141,31 +197,68 @@ def _http_get(url: str, retries: int = 3) -> bytes:
     raise RuntimeError(f"Failed to fetch {url}")
 
 
+def load_exclusions(exclude_csv: Path | None) -> tuple[set[str], set[str]]:
+    """Load wikimedia titles and URLs from an attribution CSV to guarantee disjoint splits."""
+    if exclude_csv is None:
+        return set(), set()
+    titles, urls = set(), set()
+    with exclude_csv.open(encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            t = (row.get("wikimedia_title") or "").strip()
+            u = (row.get("url") or "").strip()
+            if t:
+                titles.add(t)
+            if u:
+                urls.add(u)
+    return titles, urls
+
+
 def fetch_category_candidates(
     category_title: str,
     limit: int,
     min_px: int = 224,
+    exclude_titles: set[str] | None = None,
+    exclude_urls: set[str] | None = None,
+    max_pages: int = 6,
 ) -> list[dict]:
-    """Query Wikimedia Commons API for filtered image candidates in one category."""
-    params = {
-        "action": "query",
-        "format": "json",
-        "generator": "categorymembers",
-        "gcmtitle": category_title,
-        "gcmtype": "file",
-        "gcmlimit": str(min(max(limit * 3, 20), 50)),
-        "prop": "imageinfo",
-        "iiprop": "url|size|mime|extmetadata",
-        "iiurlwidth": "1024",
-    }
-    payload = json.loads(_http_get(f"{API_URL}?{urllib.parse.urlencode(params)}").decode("utf-8"))
-    pages = (payload.get("query") or {}).get("pages") or {}
-    out = []
-    for page in pages.values():
-        cand = filter_candidate(page, min_px=min_px)
-        if cand is not None:
+    """Query Wikimedia Commons API with gcmcontinue pagination for filtered candidates."""
+    ex_titles = exclude_titles or set()
+    ex_urls = exclude_urls or set()
+    out: list[dict] = []
+    seen_pageids: set[int] = set()
+    gcmcontinue: str | None = None
+
+    for _ in range(max_pages):
+        params = {
+            "action": "query",
+            "format": "json",
+            "generator": "categorymembers",
+            "gcmtitle": category_title,
+            "gcmtype": "file",
+            "gcmlimit": str(min(max(limit * 3, 20), 50)),
+            "prop": "imageinfo",
+            "iiprop": "url|size|mime|extmetadata",
+            "iiurlwidth": "1024",
+        }
+        if gcmcontinue:
+            params["gcmcontinue"] = gcmcontinue
+        payload = json.loads(_http_get(f"{API_URL}?{urllib.parse.urlencode(params)}").decode("utf-8"))
+        pages = (payload.get("query") or {}).get("pages") or {}
+        for page in pages.values():
+            pid = page.get("pageid")
+            if pid in seen_pageids:
+                continue
+            cand = filter_candidate(page, min_px=min_px)
+            if cand is None:
+                continue
+            if cand["title"] in ex_titles or cand["url"] in ex_urls:
+                continue
+            seen_pageids.add(pid)
             out.append(cand)
-        if len(out) >= limit:
+            if len(out) >= limit:
+                return out
+        gcmcontinue = (payload.get("continue") or {}).get("gcmcontinue")
+        if not gcmcontinue:
             break
     return out
 
@@ -176,7 +269,14 @@ def _slugify(title: str) -> str:
     return (slug[:40] or "image")
 
 
-def fetch_sg_images(out_dir: Path, target: int = 150, min_px: int = 224, dry_run: bool = False) -> tuple[int, Path, Path]:
+def fetch_sg_images(
+    out_dir: Path,
+    target: int = 150,
+    min_px: int = 224,
+    dry_run: bool = False,
+    exclude_csv: Path | None = None,
+    split: str = "test",
+) -> tuple[int, Path, Path]:
     """Download up to `target` Singapore photos and write attribution + prefilled labels CSVs."""
     images_dir = out_dir / "images"
     if not dry_run:
@@ -184,11 +284,12 @@ def fetch_sg_images(out_dir: Path, target: int = 150, min_px: int = 224, dry_run
     else:
         out_dir.mkdir(parents=True, exist_ok=True)
 
+    categories = TRAIN_CATEGORIES if split == "train" else CATEGORIES
     attr_path = out_dir / "attribution.csv"
     labels_path = out_dir / "labels_prefilled.csv"
-    per_cat = max(1, (target + len(CATEGORIES) - 1) // len(CATEGORIES))
+    per_cat = max(1, (target + len(categories) - 1) // len(categories))
     seen_pageids: set[int] = set()
-    seen_titles: set[str] = set()
+    seen_titles, seen_urls = load_exclusions(exclude_csv)
     taken_by_cat: dict[str, int] = {}
     attr_rows: list[dict] = []
     label_rows: list[dict] = []
@@ -199,32 +300,49 @@ def fetch_sg_images(out_dir: Path, target: int = 150, min_px: int = 224, dry_run
             label_rows = list(csv.DictReader(f))
         for row in attr_rows:
             seen_titles.add(row.get("wikimedia_title", ""))
+            seen_urls.add(row.get("url", ""))
             cat = row.get("category", "")
             taken_by_cat[cat] = taken_by_cat.get(cat, 0) + 1
     idx = len(attr_rows)
-    print(f"[fetch_sg_images] Target={target} | existing={idx} | min_px={min_px} | dry_run={dry_run} | out_dir={out_dir}", flush=True)
+    prefix = "tr" if split == "train" else "sg"
+    print(
+        f"[fetch_sg_images] split={split} | Target={target} | existing={idx} "
+        f"| excluded_titles={len(seen_titles)} | min_px={min_px} | dry_run={dry_run} | out_dir={out_dir}",
+        flush=True,
+    )
 
-    for cat_i, (category, scene, life_stage, sensitive) in enumerate(CATEGORIES, start=1):
+    for cat_i, (category, scene, life_stage, sensitive) in enumerate(categories, start=1):
         if idx >= target:
             break
         existing_cat = taken_by_cat.get(category, 0)
         if existing_cat >= per_cat:
-            print(f"  [{cat_i}/{len(CATEGORIES)}] Skipping {category} (already has {existing_cat}/{per_cat})", flush=True)
+            print(f"  [{cat_i}/{len(categories)}] Skipping {category} (already has {existing_cat}/{per_cat})", flush=True)
             continue
-        print(f"  [{cat_i}/{len(CATEGORIES)}] Querying {category} ...", flush=True)
-        candidates = fetch_category_candidates(category, limit=per_cat * 2, min_px=min_px)
+        print(f"  [{cat_i}/{len(categories)}] Querying {category} ...", flush=True)
+        try:
+            candidates = fetch_category_candidates(
+                category,
+                limit=per_cat * 2,
+                min_px=min_px,
+                exclude_titles=seen_titles,
+                exclude_urls=seen_urls,
+            )
+        except (urllib.error.URLError, TimeoutError) as exc:
+            print(f"    -> Category error ({exc}), skipping", flush=True)
+            continue
         taken = existing_cat
         added = 0
         for cand in candidates:
             if idx >= target or taken >= per_cat:
                 break
             pid = cand["pageid"]
-            if pid in seen_pageids or cand["title"] in seen_titles:
+            if pid in seen_pageids or cand["title"] in seen_titles or cand["url"] in seen_urls:
                 continue
             seen_pageids.add(pid)
             seen_titles.add(cand["title"])
+            seen_urls.add(cand["url"])
 
-            fname = f"sg_{idx + 1:03d}_{_slugify(cand['title'])}{EXT_BY_MIME[cand['mime']]}"
+            fname = f"{prefix}_{idx + 1:03d}_{_slugify(cand['title'])}{EXT_BY_MIME[cand['mime']]}"
             if not dry_run:
                 try:
                     (images_dir / fname).write_bytes(_http_get(cand["url"]))
@@ -278,6 +396,8 @@ def main() -> int:
     parser.add_argument("--target", type=int, default=150, help="Total images to fetch across categories (default: 150).")
     parser.add_argument("--min-px", type=int, default=224, help="Minimum width/height in pixels (default: 224).")
     parser.add_argument("--dry-run", action="store_true", help="Query API and write CSVs without downloading image bytes.")
+    parser.add_argument("--exclude-csv", type=Path, default=None, help="Attribution CSV whose wikimedia_title and url entries are excluded.")
+    parser.add_argument("--split", choices=("test", "train"), default="test", help="Category set and filename prefix to use (default: test).")
     args = parser.parse_args()
 
     count, attr_path, labels_path = fetch_sg_images(
@@ -285,6 +405,8 @@ def main() -> int:
         target=args.target,
         min_px=args.min_px,
         dry_run=args.dry_run,
+        exclude_csv=args.exclude_csv,
+        split=args.split,
     )
     print(f"Processed {count} image(s) -> {attr_path} and {labels_path}")
     return 0

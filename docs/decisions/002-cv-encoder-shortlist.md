@@ -2,7 +2,7 @@
 
 **Status:** Confirmed in Winter Week 2 (**MobileCLIP-S1** locked as primary encoder)  
 **Owner:** Max  
-**Notebooks:** [ml/cv/01_encoder_benchmark.ipynb](../../ml/cv/01_encoder_benchmark.ipynb) (speed/size), [ml/cv/03_zeroshot_baseline.ipynb](../../ml/cv/03_zeroshot_baseline.ipynb) & [ml/cv/04_train_heads_v1.ipynb](../../ml/cv/04_train_heads_v1.ipynb) (Gate 2–4 accuracy)  
+**Notebooks:** [ml/cv/archive/01_encoder_benchmark.ipynb](../../ml/cv/archive/01_encoder_benchmark.ipynb) (speed/size), [ml/cv/archive/03_zeroshot_baseline.ipynb](../../ml/cv/archive/03_zeroshot_baseline.ipynb) & [ml/cv/archive/04_train_heads_v1.ipynb](../../ml/cv/archive/04_train_heads_v1.ipynb) (Gate 2–4 accuracy)  
 **Raw results:** [ml/cv/week1_encoder_benchmark_results.csv](../../ml/cv/week1_encoder_benchmark_results.csv), `MyDrive/DAP-Echo/benchmarks/week2_v1/`
 
 ---
